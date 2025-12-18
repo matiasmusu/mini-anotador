@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#3b82f6">
+  <title>Mini Anotador</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json">
+</head>
+<div class="themeSelector">
+  <button data-theme="blue" style="--accent:#3b82f6"></button>
+  <button data-theme="green" style="--accent:#22c55e"></button>
+  <button data-theme="purple" style="--accent:#a855f7"></button>
+  <button data-theme="neutral" style="--accent:#94a3b8"></button>
+</div>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebarHeader">
+        <div class="brand">
+          <div class="logoDot"></div> 
+          <div>
+            <div class="brandTitle">Mini Anotador</div>
+            <div class="brandSub">Estado + historial</div>
+          </div>
+        </div>
+        <button id="btnOpenNewTask" class="iconBtn" title="Nueva tarea">＋</button>
+      </div>
+
+      <div id="newTaskRow" class="newTaskRow hidden">
+        <input id="newTaskInput" class="input" type="text" placeholder="Nombre de la tarea…"/>
+        <button id="btnCreateTask" class="btnPrimary">Crear</button>
+        <button id="btnCancelCreateTask" class="btnGhost">Cancelar</button>
+      </div>
+
+      <div class="searchWrap">
+        <input id="taskSearch" class="input" type="text" placeholder="Buscar (título / estado / historial)…"/>
+        <div id="searchHint" class="hint hidden"></div>
+      </div>
+
+      <!-- STATS + TOGGLE VISTA -->
+      <div class="statsRow">
+        <div class="statsChips">
+          <div class="statChip">🟢 <span id="statGreen">0</span></div>
+          <div class="statChip">🟡 <span id="statYellow">0</span></div>
+          <div class="statChip">🔴 <span id="statRed">0</span></div>
+        </div>
+        <div class="viewToggle">
+          <button class="viewBtn active" data-view="active">Activas</button>
+          <button class="viewBtn" data-view="archived">Archivadas</button>
+        </div>
+      </div>
+
+      <div class="sidebarTools">
+        <div class="filterChips">
+          <button class="chip active" data-color="all">Todos</button>
+          <button class="chip" data-color="green">🟢</button>
+          <button class="chip" data-color="yellow">🟡</button>
+          <button class="chip" data-color="red">🔴</button>
+        </div>
+      </div>
+
+      <ul id="taskList" class="taskList"></ul>
+
+      <div class="sidebarFooter">
+        <div class="kbd"><span>Ctrl</span><span>K</span> buscar</div>
+        <div class="kbd"><span>Ctrl</span><span>N</span> nueva</div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main" id="main">
+      <section id="emptyState" class="emptyState">
+        <div class="emptyCard">
+          <div class="emptyTitle">👋</div>
+          <div class="emptyText">
+            Creá una tarea o seleccioná una de la lista.<br/>
+            Pensado para <b>ver el estado actual en 1 segundo</b>.
+          </div>
+          <button id="btnEmptyNewTask" class="btnPrimary">Crear primera tarea</button>
+        </div>
+      </section>
+
+      <section id="taskPanel" class="taskPanel hidden">
+        <header class="taskHeader">
+          <div class="taskHeaderLeft">
+            <div class="titleRow">
+              <h1 id="taskTitle" class="taskTitle"></h1>
+              <button id="btnEditTitle" class="iconBtn subtle" title="Renombrar">✎</button>
+            </div>
+
+            <div id="titleEditRow" class="titleEditRow hidden">
+              <input id="titleEditInput" class="input" type="text" />
+              <button id="btnSaveTitle" class="btnPrimary">Guardar</button>
+              <button id="btnCancelTitle" class="btnGhost">Cancelar</button>
+            </div>
+
+            <div class="metaRow">
+              <span id="taskUpdated" class="meta"></span>
+              <span id="archiveBadge" class="archiveBadge hidden">📦 Archivada</span>
+            </div>
+          </div>
+
+          <div class="taskHeaderRight">
+            <div class="colorPills" role="group">
+              <button class="pill" data-color="green" title="OK">🟢</button>
+              <button class="pill" data-color="yellow" title="En curso">🟡</button>
+              <button class="pill" data-color="red" title="Urgente">🔴</button>
+            </div>
+            <button id="btnFocus" class="iconBtn subtle" title="Modo foco">⛶</button>
+            <button id="btnArchiveTask" class="iconBtn subtle" title="Archivar/Desarchivar">📦</button>
+            <button id="btnDeleteTask" class="iconBtn danger" title="Eliminar tarea">🗑</button>
+          </div>
+        </header>
+
+        <section class="currentSection">
+          <div class="sectionHead">
+            <div>
+              <div class="sectionLabel">Estado actual</div>
+              <div class="hint">Click para editar · Enter guarda · Esc cancela</div>
+            </div>
+            <div class="sectionActions">
+              <button id="btnEditCurrent" class="btnGhost">Editar</button>
+              <button id="btnStartEditCurrent" class="btnPrimary">Actualizar</button>
+            </div>
+          </div>
+
+          <div id="currentView" class="card currentCard">
+          <div id="currentText" class="currentText muted">(sin estado actual)</div>
+
+          <div id="saveFlash" class="saveFlash hidden">✓ Guardado</div>
+          </div>
+
+          <div id="currentEdit" class="card currentCard hidden">
+            <textarea id="currentTextarea" class="textarea" rows="4" placeholder="Ej: Reunión con cliente a las 15h · Pendiente respuesta de proveedor · En espera de aprobación..."></textarea>
+            <div class="editActions">
+              <button id="btnSaveCurrent" class="btnPrimary">Guardar</button>
+              <button id="btnCancelCurrent" class="btnGhost">Cancelar</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="historySection">
+          <div class="sectionHead">
+            <div>
+              <div class="sectionLabel">Historial</div>
+              <div id="historyCount" class="hint"></div>
+            </div>
+            <button id="btnToggleHistory" class="btnGhost">Mostrar</button>
+          </div>
+
+          <div id="historyWrap" class="historyWrap hidden">
+            <ul id="historyList" class="historyList"></ul>
+            <div id="historyEmpty" class="historyEmpty hidden">Todavía no hay historial.</div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <div id="modalOverlay" class="modalOverlay hidden" aria-hidden="true">
+      <div class="modal">
+        <div class="modalTitle" id="modalTitle">Eliminar tarea</div>
+        <div id="modalText" class="modalText"></div>
+        <div class="modalActions">
+          <button id="btnModalCancel" class="btnGhost">Cancelar</button>
+          <button id="btnModalConfirm" class="btnDanger">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+  <script>
+    // PWA Service Worker Registration
+    if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('✅ Service Worker registrado'))
+        .catch(err => console.log('❌ Error SW:', err));
+    });
+    }
+  </script>
+</body>
+</html>
